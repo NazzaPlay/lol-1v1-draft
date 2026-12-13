@@ -712,16 +712,26 @@ function drawDeciderWinner(){
 
 function resetCurrent(){
   const g = $("game").value;
-  stateByGame[g] = fresh();
-  selectedFree = null;
-  selectedBan = null;
-  selectedDeciderBan = null;
-  $("searchFree").value = "";
-  currentSearch = "";
-  updateSeriesTypeUI();
+  const st = s();
+  if(mode === "free"){
+    st.picks = [null, null];
+    selectedFree = null;
+    toast("Pick libre de la partida " + g + " reiniciado.");
+  }else if(mode === "pool"){
+    st.bans = [];
+    st.banTurn = 0;
+    st.winner = null;
+    selectedBan = null;
+    toast("Pool de la partida " + g + " reiniciado.");
+  }else if(mode === "decider"){
+    st.deciderBans = [];
+    st.deciderBanTurn = 0;
+    st.deciderWinner = null;
+    selectedDeciderBan = null;
+    toast("Decider de la partida " + g + " reiniciado.");
+  }
   renderAll();
   savePersist();
-  toast("Partida " + g + " reiniciada.");
 }
 
 function renderAll(){
