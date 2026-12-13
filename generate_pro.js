@@ -729,7 +729,7 @@ function resetCurrent(){
   updateSeriesTypeUI();
   renderAll();
   savePersist();
-  toast("Partida " + g + " reiniciada.");
+  toast("Partida " + g + " reiniciada por completo.");
 }
 
 function renderAll(){
