@@ -1,0 +1,9 @@
+{
+  "name": "Patagonia Esports LoL 1v1 Draft Pro",
+  "short_name": "LoL 1v1 Draft",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#08121e",
+  "theme_color": "#08121e",
+  "icons": []
+}
