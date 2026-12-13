@@ -4,7 +4,6 @@ const orig = fs.readFileSync('Patagonia_Esports_LoL_1v1_Draft_2.html', 'utf8');
 // Extract ICONS_64 and ICONS_128 blocks
 const i64Start = orig.indexOf('const ICONS_64=');
 const i128Start = orig.indexOf('const ICONS_128=');
-const scriptStart = orig.indexOf('<script>');
 
 const i64Block = orig.slice(i64Start, i128Start);
 const i128Block = orig.slice(i128Start, orig.indexOf('const champions ='));
@@ -197,7 +196,7 @@ h3{font-size:13px;color:var(--gold);letter-spacing:1px;text-transform:uppercase;
 
   <div class="footer">Miniaturas embebidas (Data Dragon v16.23.1 · Riot Games). Optimizado para tablets y uso offline. Patagonia Esports.</div>
 </main>
-<div id="toast" role="status" aria-live="popite"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 "use strict";
@@ -218,10 +217,10 @@ const STORAGE_KEY = "patagonia_lol_1v1_draft_v3";
 function fresh(){
   return {
     picks: [null, null],
-    bans: [null, null],
+    bans: [],
     banTurn: 0,
     winner: null,
-    gameWinner: null, // 0 = none, 1 = p1, 2 = p2
+    gameWinner: null,
     deciderBans: [],
     deciderBanTurn: 0,
     deciderWinner: null
@@ -278,6 +277,9 @@ function sanitizeState(st){
   let banTurn = Number(st.banTurn);
   if(!Number.isFinite(banTurn) || banTurn < 0) banTurn = 0;
   if(banTurn > 2) banTurn = 2;
+  if(bans.length === 0 && banTurn > 0) banTurn = 0;
+  if(bans.length === 1 && banTurn !== 1) banTurn = 1;
+  if(bans.length >= 2 && banTurn < 2) banTurn = 2;
   
   let winner = (typeof st.winner === "string" && poolSet.has(st.winner)) ? st.winner : null;
   if(winner && bans.length < 2){ winner = null; }
@@ -291,6 +293,10 @@ function sanitizeState(st){
   let deciderBanTurn = Number(st.deciderBanTurn);
   if(!Number.isFinite(deciderBanTurn) || deciderBanTurn < 0) deciderBanTurn = 0;
   if(deciderBanTurn > 2) deciderBanTurn = 2;
+  if(deciderBans.length === 0 && deciderBanTurn > 0) deciderBanTurn = 0;
+  if(deciderBans.length === 1 && deciderBanTurn !== 1) deciderBanTurn = 1;
+  if(deciderBans.length >= 2 && deciderBanTurn < 2) deciderBanTurn = 2;
+
   let deciderWinner = (typeof st.deciderWinner === "string" && poolSet.has(st.deciderWinner)) ? st.deciderWinner : null;
 
   return {picks, bans, banTurn, winner, gameWinner, deciderBans, deciderBanTurn, deciderWinner};
@@ -336,7 +342,7 @@ function toast(msg, isErr){
   t.classList.toggle("err", !!isErr);
   t.classList.add("show");
   if(toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(()=>t.classList.remove("show"), 2600);
+  toastTimer = setTimeout(()=>t.classList.remove("show"), 2800);
 }
 
 function secureRandom(max){
@@ -377,7 +383,6 @@ function updateSeriesTypeUI(){
   const curGame = $("game").value;
   const isDecider = (seriesType === "bo5" && curGame === "5");
   
-  // Show/hide decider tab
   $("deciderTab").classList.toggle("hidden", !(seriesType === "bo5" && curGame === "5"));
   
   if(isDecider){
@@ -399,6 +404,9 @@ function updateSeriesTypeUI(){
 
 function setSeriesType(st){
   seriesType = (st === "bo5") ? "bo5" : "bo3";
+  selectedFree = null;
+  selectedBan = null;
+  selectedDeciderBan = null;
   vibrate();
   updateSeriesTypeUI();
   renderAll();
@@ -416,7 +424,11 @@ function setMode(m){
   if(!isDecider && m === "decider") m = "free";
 
   mode = m;
+  selectedFree = null;
+  selectedBan = null;
+  selectedDeciderBan = null;
   vibrate();
+  
   $("freeTab").classList.toggle("active", mode==="free");
   $("poolTab").classList.toggle("active", mode==="pool");
   $("deciderTab").classList.toggle("active", mode==="decider");
@@ -425,9 +437,6 @@ function setMode(m){
   $("poolPanel").classList.toggle("hidden", mode!=="pool");
   $("deciderPanel").classList.toggle("hidden", mode!=="decider");
 
-  selectedFree = null;
-  selectedBan = null;
-  selectedDeciderBan = null;
   renderAll();
   savePersist();
 }
@@ -570,7 +579,10 @@ function renderPool(){
   validPool.forEach(n => {
     const banned = st.bans.includes(n);
     const b = card(n, banned ? "banned" : "", () => {
-      if(st.bans.length >= 2 || st.winner !== null){ toast("Ya no se puede seleccionar más baneos.", true); return; }
+      if(st.bans.length >= 2 || st.winner !== null){
+        toast("Los 2 bans ya están confirmados. Podés reiniciar esta partida si querés cambiarlos.", true);
+        return;
+      }
       selectedBan = n;
       renderPool();
     });
@@ -580,13 +592,18 @@ function renderPool(){
   });
   $("banp1name").textContent = nm[0] + " · BAN";
   $("banp2name").textContent = nm[1] + " · BAN";
-  const b1 = $("ban1"); b1.innerHTML = ""; b1.appendChild(st.bans[0] ? pickDisplay(st.bans[0], "BANEADO", "pban") : emptyMsg("Elegí un campeón para banear"));
-  const b2 = $("ban2"); b2.innerHTML = ""; b2.appendChild(st.bans[1] ? pickDisplay(st.bans[1], "BANEADO", "pban") : emptyMsg("Elegí un campeón para banear"));
+  const b1 = $("ban1"); b1.innerHTML = ""; b1.appendChild(st.bans[0] ? pickDisplay(st.bans[0], "BANEADO", "pban") : emptyMsg("Elegí un campeón"));
+  const b2 = $("ban2"); b2.innerHTML = ""; b2.appendChild(st.bans[1] ? pickDisplay(st.bans[1], "BANEADO", "pban") : emptyMsg("Elegí un campeón"));
   $("ban1btn").disabled = st.banTurn !== 0 || !selectedBan || st.bans.length !== 0;
   $("ban2btn").disabled = st.banTurn !== 1 || !selectedBan || st.bans.length !== 1;
-  $("banStatus").textContent = st.banTurn === 0 ? (nm[0] + ": seleccioná y confirmá un ban.") :
-                                st.banTurn === 1 ? (nm[1] + ": seleccioná y confirmá un ban.") :
-                                "Los dos baneos están definidos. Ya se puede sortear.";
+  
+  if(st.bans.length >= 2){
+    $("banStatus").textContent = "¡Baneos completados! Realizá el sorteo o reiniciá para cambiar los bans.";
+  } else {
+    $("banStatus").textContent = st.banTurn === 0 ? (nm[0] + ": seleccioná y confirmá tu ban.") :
+                                  (nm[1] + ": seleccioná y confirmá tu ban.");
+  }
+
   $("drawBtn").disabled = st.bans.length !== 2 || st.winner !== null;
   const dr = $("drawResult"); dr.innerHTML = "";
   if(st.winner){
@@ -597,7 +614,7 @@ function renderPool(){
     dr.appendChild(w);
   }else{
     const r = document.createElement("div"); r.className = "result";
-    r.textContent = st.bans.length === 2 ? "¡Listos para sortear!" : "Esperando los dos baneos…";
+    r.textContent = st.bans.length === 2 ? "¡Listos para sortear el campeón!" : "Esperando los dos baneos del pool…";
     dr.appendChild(r);
   }
 }
@@ -608,7 +625,10 @@ function renderDecider(){
   validPool.forEach(n => {
     const banned = st.deciderBans.includes(n);
     const b = card(n, banned ? "banned" : "", () => {
-      if(st.deciderBans.length >= 2 || st.deciderWinner !== null){ toast("Ya no se puede seleccionar más baneos en el Decider.", true); return; }
+      if(st.deciderBans.length >= 2 || st.deciderWinner !== null){
+        toast("Los bans del Decider ya están confirmados.", true);
+        return;
+      }
       selectedDeciderBan = n;
       renderDecider();
     });
@@ -624,7 +644,7 @@ function renderDecider(){
   $("deciderBan2btn").disabled = st.deciderBanTurn !== 1 || !selectedDeciderBan || st.deciderBans.length !== 1;
   $("deciderStatus").textContent = st.deciderBanTurn === 0 ? (nm[0] + ": seleccioná y confirmá el ban del Decider.") :
                                   st.deciderBanTurn === 1 ? (nm[1] + ": seleccioná y confirmá el ban del Decider.") :
-                                  "¡2 bans definidos! Sorteo entre los 8 campeones restantes.";
+                                  "¡2 bans del Decider definidos! Sorteo entre los 8 campeones restantes.";
   $("deciderDrawBtn").disabled = st.deciderBans.length !== 2 || st.deciderWinner !== null;
   const dr = $("deciderDrawResult"); dr.innerHTML = "";
   if(st.deciderWinner){
@@ -729,6 +749,9 @@ function onSearch(){
 }
 
 function onGameChange(){
+  selectedFree = null;
+  selectedBan = null;
+  selectedDeciderBan = null;
   const curGame = $("game").value;
   const isDecider = (seriesType === "bo5" && curGame === "5");
   if(isDecider){
@@ -755,4 +778,4 @@ renderAll();
 `;
 
 fs.writeFileSync('index.html', fullHtml);
-console.log('Successfully generated index.html with Pro Bo3/Bo5 and Decider rules.');
+console.log('Successfully updated index.html with bug fixes.');
