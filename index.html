@@ -139,12 +139,12 @@ h3{font-size:13px;color:var(--gold);letter-spacing:1px;text-transform:uppercase;
       <div class="slot">
         <strong id="banp1name">Jugador 1 · BAN</strong>
         <div id="ban1" style="margin-bottom:10px"></div>
-        <button id="ban1btn" type="button" onclick="chooseBan(1)">Confirmar Ban J1</button>
+        
       </div>
       <div class="slot">
         <strong id="banp2name">Jugador 2 · BAN</strong>
         <div id="ban2" style="margin-bottom:10px"></div>
-        <button id="ban2btn" type="button" onclick="chooseBan(2)">Confirmar Ban J2</button>
+        
       </div>
     </div>
     <div class="status" id="banStatus">Primero el Jugador 1 selecciona su ban; después el Jugador 2.</div>
@@ -168,12 +168,12 @@ h3{font-size:13px;color:var(--gold);letter-spacing:1px;text-transform:uppercase;
       <div class="slot">
         <strong id="deciderBanp1">Jugador 1 · BAN DECIDER</strong>
         <div id="deciderBan1" style="margin-bottom:10px"></div>
-        <button id="deciderBan1btn" type="button" onclick="chooseDeciderBan(1)">Confirmar Ban J1</button>
+        
       </div>
       <div class="slot">
         <strong id="deciderBanp2">Jugador 2 · BAN DECIDER</strong>
         <div id="deciderBan2" style="margin-bottom:10px"></div>
-        <button id="deciderBan2btn" type="button" onclick="chooseDeciderBan(2)">Confirmar Ban J2</button>
+        
       </div>
     </div>
     <div class="status" id="deciderStatus">Turno de baneo del Jugador 1.</div>
@@ -572,28 +572,38 @@ function renderPool(){
     const banned = st.bans.includes(n);
     const b = card(n, banned ? "banned" : "", () => {
       if(st.bans.length >= 2 || st.winner !== null){
-        toast("Los 2 bans ya están confirmados. Podés reiniciar esta partida si querés cambiarlos.", true);
+        toast("Los 2 bans ya están confirmados. Reiniciá si querés cambiarlos.", true);
         return;
       }
-      selectedBan = n;
-      renderPool();
+      if(st.banTurn === 0 && st.bans.length === 0){
+        st.bans.push(n);
+        st.banTurn = 1;
+        toast(nm[0] + " banearía a " + n + " (Confirmado)");
+      } else if(st.banTurn === 1 && st.bans.length === 1){
+        st.bans.push(n);
+        st.banTurn = 2;
+        toast(nm[1] + " banearía a " + n + " (Confirmado)");
+      } else {
+        toast("Ya se completaron los bans de esta partida.", true);
+        return;
+      }
+      selectedBan = null;
+      renderAll();
+      savePersist();
     });
-    if(selectedBan === n) b.classList.add("selected");
     b.disabled = banned || st.bans.length >= 2 || st.winner !== null;
     grid.appendChild(b);
   });
   $("banp1name").textContent = nm[0] + " · BAN";
   $("banp2name").textContent = nm[1] + " · BAN";
-  const b1 = $("ban1"); b1.innerHTML = ""; b1.appendChild(st.bans[0] ? pickDisplay(st.bans[0], "BANEADO", "pban") : emptyMsg("Elegí un campeón"));
-  const b2 = $("ban2"); b2.innerHTML = ""; b2.appendChild(st.bans[1] ? pickDisplay(st.bans[1], "BANEADO", "pban") : emptyMsg("Elegí un campeón"));
-  $("ban1btn").disabled = st.banTurn !== 0 || !selectedBan || st.bans.length !== 0;
-  $("ban2btn").disabled = st.banTurn !== 1 || !selectedBan || st.bans.length !== 1;
+  const b1 = $("ban1"); b1.innerHTML = ""; b1.appendChild(st.bans[0] ? pickDisplay(st.bans[0], "BANEADO", "pban") : emptyMsg("Pendiente de ban"));
+  const b2 = $("ban2"); b2.innerHTML = ""; b2.appendChild(st.bans[1] ? pickDisplay(st.bans[1], "BANEADO", "pban") : emptyMsg("Pendiente de ban"));
   
   if(st.bans.length >= 2){
-    $("banStatus").textContent = "¡Baneos completados! Realizá el sorteo o reiniciá para cambiar los bans.";
+    $("banStatus").textContent = "⚡ ¡Baneos completados! Tocá el botón de abajo para sortear.";
   } else {
-    $("banStatus").textContent = st.banTurn === 0 ? (nm[0] + ": seleccioná y confirmá tu ban.") :
-                                  (nm[1] + ": seleccioná y confirmá tu ban.");
+    $("banStatus").textContent = st.banTurn === 0 ? ("👉 " + nm[0] + ": Tocá un campeón para banearlo al instante.") :
+                                  ("👉 " + nm[1] + ": Tocá un campeón para banearlo al instante.");
   }
 
   $("drawBtn").disabled = st.bans.length !== 2 || st.winner !== null;
@@ -621,22 +631,33 @@ function renderDecider(){
         toast("Los bans del Decider ya están confirmados.", true);
         return;
       }
-      selectedDeciderBan = n;
-      renderDecider();
+      if(st.deciderBanTurn === 0 && st.deciderBans.length === 0){
+        st.deciderBans.push(n);
+        st.deciderBanTurn = 1;
+        toast(nm[0] + " baneó a " + n + " (Decider)");
+      } else if(st.deciderBanTurn === 1 && st.deciderBans.length === 1){
+        st.deciderBans.push(n);
+        st.deciderBanTurn = 2;
+        toast(nm[1] + " baneó a " + n + " (Decider)");
+      } else {
+        toast("Baneos del Decider completos.", true);
+        return;
+      }
+      selectedDeciderBan = null;
+      renderAll();
+      savePersist();
     });
-    if(selectedDeciderBan === n) b.classList.add("selected");
     b.disabled = banned || st.deciderBans.length >= 2 || st.deciderWinner !== null;
     grid.appendChild(b);
   });
   $("deciderBanp1").textContent = nm[0] + " · BAN DECIDER";
   $("deciderBanp2").textContent = nm[1] + " · BAN DECIDER";
-  const db1 = $("deciderBan1"); db1.innerHTML = ""; db1.appendChild(st.deciderBans[0] ? pickDisplay(st.deciderBans[0], "BANEADO", "pban") : emptyMsg("Elegí un ban"));
-  const db2 = $("deciderBan2"); db2.innerHTML = ""; db2.appendChild(st.deciderBans[1] ? pickDisplay(st.deciderBans[1], "BANEADO", "pban") : emptyMsg("Elegí un ban"));
-  $("deciderBan1btn").disabled = st.deciderBanTurn !== 0 || !selectedDeciderBan || st.deciderBans.length !== 0;
-  $("deciderBan2btn").disabled = st.deciderBanTurn !== 1 || !selectedDeciderBan || st.deciderBans.length !== 1;
-  $("deciderStatus").textContent = st.deciderBanTurn === 0 ? (nm[0] + ": seleccioná y confirmá el ban del Decider.") :
-                                  st.deciderBanTurn === 1 ? (nm[1] + ": seleccioná y confirmá el ban del Decider.") :
-                                  "¡2 bans del Decider definidos! Sorteo entre los 8 campeones restantes.";
+  const db1 = $("deciderBan1"); db1.innerHTML = ""; db1.appendChild(st.deciderBans[0] ? pickDisplay(st.deciderBans[0], "BANEADO", "pban") : emptyMsg("Pendiente ban"));
+  const db2 = $("deciderBan2"); db2.innerHTML = ""; db2.appendChild(st.deciderBans[1] ? pickDisplay(st.deciderBans[1], "BANEADO", "pban") : emptyMsg("Pendiente ban"));
+  
+  $("deciderStatus").textContent = st.deciderBanTurn === 0 ? ("👉 " + nm[0] + ": Tocá un campeón para el ban del Decider.") :
+                                  st.deciderBanTurn === 1 ? ("👉 " + nm[1] + ": Tocá un campeón para el ban del Decider.") :
+                                  "⚡ ¡2 bans del Decider listos! Sorteo entre 8.";
   $("deciderDrawBtn").disabled = st.deciderBans.length !== 2 || st.deciderWinner !== null;
   const dr = $("deciderDrawResult"); dr.innerHTML = "";
   if(st.deciderWinner){
