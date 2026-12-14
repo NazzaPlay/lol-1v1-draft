@@ -566,8 +566,29 @@ function renderFree(){
   const nm = names();
   $("p1name").textContent = nm[0];
   $("p2name").textContent = nm[1];
-  const p1 = $("pick1"); p1.innerHTML = ""; p1.appendChild(st.picks[0] ? pickDisplay(st.picks[0]) : emptyMsg("Todavía no eligió"));
-  const p2 = $("pick2"); p2.innerHTML = ""; p2.appendChild(st.picks[1] ? pickDisplay(st.picks[1]) : emptyMsg("Todavía no eligió"));
+  const p1 = $("pick1"); p1.innerHTML = "";
+  if(st.picks[0]){
+    p1.appendChild(pickDisplay(st.picks[0], "PICK J1", "pmuted", () => {
+      st.picks[0] = null;
+      toast("Pick de J1 removido.");
+      renderAll();
+      savePersist();
+    }));
+  } else {
+    p1.appendChild(emptyMsg("Todavía no eligió"));
+  }
+
+  const p2 = $("pick2"); p2.innerHTML = "";
+  if(st.picks[1]){
+    p2.appendChild(pickDisplay(st.picks[1], "PICK J2", "pmuted", () => {
+      st.picks[1] = null;
+      toast("Pick de J2 removido.");
+      renderAll();
+      savePersist();
+    }));
+  } else {
+    p2.appendChild(emptyMsg("Todavía no eligió"));
+  }
 }
 
 function renderPool(){
