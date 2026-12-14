@@ -484,9 +484,14 @@ function imgEl(name, big){
   return img;
 }
 
-function pickDisplay(name, tag, tagClass){
+function pickDisplay(name, tag, tagClass, onclick){
   const wrap = document.createElement("div");
   wrap.className = "pick";
+  if(onclick){
+    wrap.style.cursor = "pointer";
+    wrap.title = "Tocá para quitar baneo";
+    wrap.addEventListener("click", () => { vibrate(); onclick(); });
+  }
   wrap.appendChild(imgEl(name, false));
   const info = document.createElement("div");
   const nm = document.createElement("div");
@@ -496,7 +501,7 @@ function pickDisplay(name, tag, tagClass){
   if(tag){
     const tg = document.createElement("div");
     tg.className = tagClass || "pmuted";
-    tg.textContent = tag;
+    tg.textContent = tag + (onclick ? " (Tocá para quitar)" : "");
     info.appendChild(tg);
   }
   wrap.appendChild(info);
@@ -596,8 +601,33 @@ function renderPool(){
   });
   $("banp1name").textContent = nm[0] + " · BAN";
   $("banp2name").textContent = nm[1] + " · BAN";
-  const b1 = $("ban1"); b1.innerHTML = ""; b1.appendChild(st.bans[0] ? pickDisplay(st.bans[0], "BANEADO", "pban") : emptyMsg("Pendiente de ban"));
-  const b2 = $("ban2"); b2.innerHTML = ""; b2.appendChild(st.bans[1] ? pickDisplay(st.bans[1], "BANEADO", "pban") : emptyMsg("Pendiente de ban"));
+  const b1 = $("ban1"); b1.innerHTML = "";
+  if(st.bans[0]){
+    b1.appendChild(pickDisplay(st.bans[0], "BANEADO", "pban", () => {
+      st.bans = [];
+      st.banTurn = 0;
+      st.winner = null;
+      toast("Ban de J1 removido.");
+      renderAll();
+      savePersist();
+    }));
+  } else {
+    b1.appendChild(emptyMsg("Pendiente de ban"));
+  }
+
+  const b2 = $("ban2"); b2.innerHTML = "";
+  if(st.bans[1]){
+    b2.appendChild(pickDisplay(st.bans[1], "BANEADO", "pban", () => {
+      st.bans.pop();
+      st.banTurn = 1;
+      st.winner = null;
+      toast("Ban de J2 removido.");
+      renderAll();
+      savePersist();
+    }));
+  } else {
+    b2.appendChild(emptyMsg("Pendiente de ban"));
+  }
   
   if(st.bans.length >= 2){
     $("banStatus").textContent = "⚡ ¡Baneos completados! Tocá el botón de abajo para sortear.";
@@ -652,8 +682,33 @@ function renderDecider(){
   });
   $("deciderBanp1").textContent = nm[0] + " · BAN DECIDER";
   $("deciderBanp2").textContent = nm[1] + " · BAN DECIDER";
-  const db1 = $("deciderBan1"); db1.innerHTML = ""; db1.appendChild(st.deciderBans[0] ? pickDisplay(st.deciderBans[0], "BANEADO", "pban") : emptyMsg("Pendiente ban"));
-  const db2 = $("deciderBan2"); db2.innerHTML = ""; db2.appendChild(st.deciderBans[1] ? pickDisplay(st.deciderBans[1], "BANEADO", "pban") : emptyMsg("Pendiente ban"));
+  const db1 = $("deciderBan1"); db1.innerHTML = "";
+  if(st.deciderBans[0]){
+    db1.appendChild(pickDisplay(st.deciderBans[0], "BANEADO", "pban", () => {
+      st.deciderBans = [];
+      st.deciderBanTurn = 0;
+      st.deciderWinner = null;
+      toast("Ban Decider de J1 removido.");
+      renderAll();
+      savePersist();
+    }));
+  } else {
+    db1.appendChild(emptyMsg("Pendiente ban"));
+  }
+
+  const db2 = $("deciderBan2"); db2.innerHTML = "";
+  if(st.deciderBans[1]){
+    db2.appendChild(pickDisplay(st.deciderBans[1], "BANEADO", "pban", () => {
+      st.deciderBans.pop();
+      st.deciderBanTurn = 1;
+      st.deciderWinner = null;
+      toast("Ban Decider de J2 removido.");
+      renderAll();
+      savePersist();
+    }));
+  } else {
+    db2.appendChild(emptyMsg("Pendiente ban"));
+  }
   
   $("deciderStatus").textContent = st.deciderBanTurn === 0 ? ("👉 " + nm[0] + ": Tocá un campeón para el ban del Decider.") :
                                   st.deciderBanTurn === 1 ? ("👉 " + nm[1] + ": Tocá un campeón para el ban del Decider.") :
